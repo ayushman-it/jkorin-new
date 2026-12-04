@@ -9,7 +9,7 @@ def fetch(row):
  i,path=row
  file=cache/f"{i}.html"
  if not file.exists():
-  subprocess.run(["curl.exe","-fLsS","--max-time","18","--retry","1","https://www.jkorin.com/"+path,"-o",str(file)],check=False)
+  subprocess.run([shutil.which("curl.exe") or shutil.which("curl") or "curl","-fLsS","--max-time","18","--retry","1","https://www.jkorin.com/"+path,"-o",str(file)],check=False)
  if file.exists():
   soup=BeautifulSoup(file.read_bytes(),"html.parser")
   h=soup.h1

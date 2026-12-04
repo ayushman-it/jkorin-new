@@ -1,2 +1,12 @@
 .source/
 source-home.html
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example
+*.log
+*.tar.gz
+.DS_Store
+Thumbs.db

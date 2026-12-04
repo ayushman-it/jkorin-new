@@ -2,6 +2,7 @@
 import json
 import re
 import subprocess
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 from html import escape
 from pathlib import Path
@@ -86,9 +87,10 @@ def header():
     return f'<a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="wrap header-row"><a class="logo" href="/" aria-label="J. Korin home">{image(brand+"j-korin-logo.webp","J. Korin",True)}</a><button id="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button><nav id="site-nav" aria-label="Main navigation">{nav}{link("Send Inquiry",contact,"button mobile-inquiry")}</nav>{link("Send Inquiry",contact,"button header-inquiry")}</div></header>'
 def footer():
     return f'''<footer class="site-footer"><div class="wrap footer-grid"><div><a class="logo" href="/">{image(brand+"j-korin-logo.webp","J. Korin")}</a><p>Textile Division | J. Korin Group</p></div><div><h2>Explore</h2>{''.join(nav_item(i) for i in [9,10,11,12,15,14])}</div><div><h2>Contact</h2><p>Plot No. 116-118 &amp; 121-124, Apparel Park, Ancillary Zone, Vanz, GIDC, Sachin, Surat-394230, Gujarat, India</p>{link("info@jkorin.com","mailto:info@jkorin.com")}{nav_item(13)}</div><div><h2>Subscription</h2>{link("Subscribe on J. Korin",ORIGIN+"/#wpcf7-f162-o1","text-action")}</div></div><div class="wrap footer-end">© J. Korin Group</div></footer>'''
-def page_intro(title, section=None):
+def page_intro(title, section=None, photo=None):
     crumb = link("Home","/") + (f' <span>/</span> {link(section[0],section[1])}' if section else "")
-    return f'<div class="page-intro"><div class="wrap"><div class="crumb">{crumb}</div><h1>{escape(title)}</h1></div></div>'
+    visual = f'<div class="intro-photo">{image(photo,title,True)}</div>' if photo else ""
+    return f'<div class="page-intro"><div class="wrap intro-grid"><div><div class="crumb">{crumb}</div><h1>{escape(title)}</h1></div>{visual}</div></div>'
 def split(title, body, photo, alt, action="", cls=""):
     return f'<section class="band {cls}"><div class="wrap split"><div>{image(photo,alt)}</div><div><h2>{title}</h2>{body}{action}</div></div></section>'
 def gallery_cards(doc, count=None):
@@ -99,12 +101,12 @@ def home():
     paragraphs = [text(p) for p in source[6].select("#panel-0 p") if text(p)]
     manufacturing = "<p>"+escape(paragraphs[1])+"</p>" if len(paragraphs)>1 else ""
     companies = '<div class="cards two">'+card(names[6],brand+"j-korin-spinning-textile-machinery.webp",route(6),"Explore yarn manufacturing")+card(names[7],brand+"jb-ecotex-recycled-polyester-staple-fibre.webp",route(7),"Explore recycled polyester fibre")+'</div>'
-    return f'''<section class="hero"><div class="wrap hero-grid"><div class="hero-copy"><p class="eyebrow">J. Korin Group · Surat, India</p><h1>Synthetic yarn.<br>Made in Surat.</h1><p>{escape(text(intro))}</p><div class="actions">{link("View Products",route(9),"button")}{link("Send Inquiry",contact,"button outline")}</div></div><div class="hero-media">{image(brand+"jkorin-textile-yarn-manufacturing.webp","Yarn manufacturing at J. Korin",True)}</div></div></section>
-    {heading("Explore our yarn range",product_grid())}
+    return f'''<section class="hero"><div class="wrap hero-grid"><div class="hero-copy"><p class="eyebrow">J. Korin Group · Surat, India</p><h1>Synthetic yarn,<br><em>made in Surat.</em></h1><p>{escape(text(intro))}</p><div class="actions">{link("View Products",route(9),"button")}{link("Send Inquiry",contact,"button outline")}</div></div><div class="hero-media">{image("/wp-content/uploads/2026/02/nylon-mono-filament-yarn-machine.webp","Monofilament yarn machinery at the J. Korin plant",True)}<div class="hero-caption">J. Korin Spinning <span>Surat, Gujarat</span></div></div></div></section>
+    <div class="home-catalog">{heading("Explore our yarn range",product_grid(), "catalog-band")}</div>
     {split("Manufacturing &amp; quality",manufacturing,brand+"j-korin-spinning-textile-machinery.webp","J. Korin spinning machinery",link("Explore our manufacturing",route(6),"text-action"),"tinted")}
     {heading("About J. Korin",f'<div class="lead"><p>{escape(text(intro))}</p></div><div class="actions">{link("Our Profile",route(1),"button")}{link("Our History",route(2),"text-action")}</div>')}
     {heading("Our companies",companies,"tinted")}
-    {heading("Global presence",link("Explore Global Presence",route(10),"text-action"),"global-band")}
+    {heading("Global presence",f'<p>Explore our markets across Asia, Europe, Africa and the Americas.</p>{link("Explore Global Presence",route(10),"button")}',"global-band")}
     {heading("Inside J. Korin",gallery_cards(source[11],3)+link("View Gallery",route(11),"text-action"))}
     {heading("Send a product inquiry",link("Contact our sales team",contact,"button"),"tinted")}'''
 def group():
@@ -135,9 +137,59 @@ def enquiry(i=13):
     <label class="wide">Your Message<textarea name="message" rows="5" required></textarea></label>
     <div class="wide actions"><button class="button">Open email draft</button>{link("Use current website form",live,"text-action")}</div>
     <p class="wide" id="draft-result" role="status"></p></form></section>'''
+def about_nav(active):
+    return '<nav class="about-nav" aria-label="About Us pages">'+"".join(
+        f'<a {"aria-current=page" if i==active else ""} href="{route(i)}">{escape(names[i])}</a>'
+        for i in range(1,5)
+    )+'</nav>'
+
+def about_page(i, block):
+    if i==1:
+        title = block.select_one("h2")
+        copy = title.parent
+        while not copy.find("p") and copy.parent is not block:
+            copy = copy.parent
+        photo = "/wp-content/uploads/2026/02/jkorin-manufacturing-plant.webp"
+        return about_nav(i)+f'<section class="about-profile"><figure>{image(photo,"J. Korin manufacturing plant")}<figcaption>J. Korin manufacturing plant, Surat</figcaption></figure><div class="about-copy">{clean(copy)}</div></section>'
+    if i in (2,4):
+        first = block.select_one("h4")
+        return about_nav(i)+sections_from(first.parent,"h4","timeline" if i==2 else "leadership")
+    statements = []
+    for title in block.select("h3"):
+        if text(title) not in {"Vision","Mission"}:
+            continue
+        content = []
+        for sibling in title.next_siblings:
+            if getattr(sibling,"name",None) in {"h2","h3","h4"}:
+                break
+            if getattr(sibling,"name",None) and text(sibling):
+                content.append(str(sibling))
+        statements.append(f'<section class="statement"><h2>{escape(text(title))}</h2>{clean("".join(content))}</section>')
+    return about_nav(i)+'<div class="statements">'+"".join(statements)+"</div>"
+
+def sections_from(node, selector, layout):
+    intro, sections = [], []
+    for child in node.children:
+        if getattr(child, "name", None) is None:
+            continue
+        if child.name == selector:
+            sections.append([text(child), []])
+        elif sections:
+            sections[-1][1].append(child)
+        else:
+            intro.append(child)
+    return clean("".join(map(str,intro))) + f'<div class="{layout}">' + "".join(
+        f'<section><h3>{escape(title)}</h3>{clean("".join(map(str, content)))}</section>'
+        for title, content in sections
+    ) + "</div>"
+
 def body(i):
     doc = source[i]
     block = doc.select_one("body > .inner-block")
+    if i in (1,2,3,4):
+        return about_page(i,block)
+    if i == 5:
+        return '<div class="cards two">'+card(names[6],brand+"j-korin-spinning-textile-machinery.webp",route(6),"Explore yarn manufacturing")+card(names[7],brand+"jb-ecotex-recycled-polyester-staple-fibre.webp",route(7),"Explore recycled polyester fibre")+'</div>'
     if i == 8:
         return group()
     if i == 9:
@@ -163,18 +215,32 @@ def body(i):
         return '<article class="article">'+clean(article.img)+clean(article.select_one(".blog-meta"))+clean(article.select_one(".blog-content"))+'</article>'
     if i>=26:
         subject = text(doc.h1)
-        return clean(block)+link("Send Inquiry","/contact-us/?subject="+quote(subject)+"#inquiry","button")
+        details = block.select_one("#panel-0 .panel-body") or block
+        return '<div class="product-sheet">'+clean(details)+link("Send Inquiry","/contact-us/?subject="+quote(subject)+"#inquiry","button")+'</div>' 
     return clean(block)
 def render(i):
     doc = source[i]
     title = names[i] if i<len(names) else text(doc.select_one(".blog-details h1") or doc.h1)
-    main = home() if i==0 else page_intro(title,("Products","/products/") if i>=26 else ("Blog","/blog/") if i in (16,17) else None)+f'<div class="wrap content page-{i}">{body(i)}</div>'
+    visual = {
+        2: brand+"jkorin-manufacturing-plant.webp",
+        5: brand+"j-korin-spinning-textile-machinery.webp",
+        6: brand+"j-korin-spinning-textile-machinery.webp",
+        7: brand+"jb-ecotex-recycled-polyester-staple-fibre.webp",
+        9: "/wp-content/uploads/2026/02/nylon-mono-filament-yarn-machine.webp",
+        11: brand+"jkorin-manufacturing-plant.webp",
+    }.get(i)
+    if i>=26:
+        visual = next((photo for _,photo,path in product_rows if path==route(i)),None)
+    main = home() if i==0 else page_intro(title,("Products","/products/") if i>=26 else ("Blog","/blog/") if i in (16,17) else None,visual)+f'<div class="wrap content page-{i}">{body(i)}</div>'
     desc = doc.select_one('meta[name="description"]')
     canonical = route(i) if i!=5 else "/?company_category=textile"
-    html = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(text(doc.title) or title)}</title><meta name="description" content="{escape(desc.get("content","") if desc else "")}"><link rel="canonical" href="{ORIGIN+canonical}"><link rel="icon" href="{asset(brand+"cropped-j-korin-logo-32x32.webp")}"><link rel="stylesheet" href="/assets/site.css"><script src="/assets/site.js" defer></script></head><body>{header()}<main id="main">{main}</main>{footer()}<dialog id="image-preview"><button aria-label="Close image preview">Close</button><img alt=""></dialog></body></html>'''
+    html = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(text(doc.title) or title)}</title><meta name="description" content="{escape(desc.get("content","") if desc else "")}"><link rel="canonical" href="{ORIGIN+canonical}"><link rel="icon" href="{asset(brand+"cropped-j-korin-logo-32x32.webp")}"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/design.css"><script src="/assets/site.js" defer></script></head><body class="route-{i}">{header()}<main id="main">{main}</main>{footer()}<dialog id="image-preview"><button aria-label="Close image preview">Close</button><img alt=""></dialog></body></html>'''
     out = DIST / routes[i] / "index.html"
     out.parent.mkdir(parents=True,exist_ok=True)
-    out.write_text(html,encoding="utf-8")
+    out.write_text("
+".join(line.rstrip() for line in html.splitlines())+"
+",encoding="utf-8",newline="
+")
 for i in [*range(18),*range(26,len(routes))]:
     render(i)
 (DIST/"vision-mission").mkdir(exist_ok=True)
@@ -183,11 +249,9 @@ def download(entry):
     file,url=entry
     path=ASSETS/file
     if not path.exists():
-        result=subprocess.run(["curl.exe","-fLsS","--max-time","18","--retry","1",url.replace(" ","%20"),"-o",str(path)],capture_output=True)
+        result=subprocess.run([shutil.which("curl.exe") or shutil.which("curl") or "curl","-fLsS","--max-time","18","--retry","1",url.replace(" ","%20"),"-o",str(path)],capture_output=True)
         if result.returncode:
             print(f"Asset unavailable: {url}",flush=True)
 with ThreadPoolExecutor(max_workers=16) as worker:
     list(worker.map(download,media.items()))
 print(f"Built {len(routes)-8} content pages, with {len(media)} source assets.")
-
-
