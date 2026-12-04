@@ -237,10 +237,7 @@ def render(i):
     html = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(text(doc.title) or title)}</title><meta name="description" content="{escape(desc.get("content","") if desc else "")}"><link rel="canonical" href="{ORIGIN+canonical}"><link rel="icon" href="{asset(brand+"cropped-j-korin-logo-32x32.webp")}"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/design.css"><script src="/assets/site.js" defer></script></head><body class="route-{i}">{header()}<main id="main">{main}</main>{footer()}<dialog id="image-preview"><button aria-label="Close image preview">Close</button><img alt=""></dialog></body></html>'''
     out = DIST / routes[i] / "index.html"
     out.parent.mkdir(parents=True,exist_ok=True)
-    out.write_text("
-".join(line.rstrip() for line in html.splitlines())+"
-",encoding="utf-8",newline="
-")
+    out.write_bytes((chr(10).join(line.rstrip() for line in html.splitlines()) + chr(10)).encode("utf-8"))
 for i in [*range(18),*range(26,len(routes))]:
     render(i)
 (DIST/"vision-mission").mkdir(exist_ok=True)
